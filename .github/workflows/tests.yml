@@ -1,0 +1,51 @@
+name: brew style & audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: macos-14
+    timeout-minutes: 15
+    steps:
+      - name: Checkout tap
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Check Homebrew style and strict audit
+        shell: bash --noprofile --norc -euo pipefail {0}
+        run: |
+          shopt -s nullglob
+          formulas=(Formula/*.rb)
+          if [[ ${#formulas[@]} -eq 0 ]]; then
+            echo "No Formula/*.rb files yet (awaiting initial release); skipping brew style/audit."
+            exit 0
+          fi
+
+          for f in "${formulas[@]}"; do
+            ruby -c "$f"
+            if grep -Eq '__[A-Z0-9_]+__' "$f"; then
+              echo "Unresolved template placeholder in $f" >&2
+              exit 1
+            fi
+          done
+
+          TAP_DIR="$(brew --repository)/Library/Taps/yundu-ai/homebrew-tap"
+          mkdir -p "$(dirname "$TAP_DIR")"
+          rm -rf "$TAP_DIR"
+          ln -s "$PWD" "$TAP_DIR"
+
+          # Homebrew 7+ requires trusting non-official taps before loading formulas.
+          brew trust yundu-ai/tap 2>/dev/null || true
+          brew style yundu-ai/tap
+          for f in "${formulas[@]}"; do
+            name="$(basename "$f" .rb)"
+            brew audit --strict --no-signing "yundu-ai/tap/${name}"
+          done
