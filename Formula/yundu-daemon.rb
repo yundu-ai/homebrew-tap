@@ -1,7 +1,6 @@
 class YunduDaemon < Formula
   desc "Local cross-platform CLI and runtime daemon for agents.yunduapi.dev"
   homepage "https://agents.yunduapi.dev"
-  version "0.1.0"
   license "MIT"
 
   on_macos do
