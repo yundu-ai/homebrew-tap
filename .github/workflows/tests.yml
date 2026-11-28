@@ -47,5 +47,5 @@ jobs:
           brew style yundu-ai/tap
           for f in "${formulas[@]}"; do
             name="$(basename "$f" .rb)"
-            brew audit --strict --no-signing "yundu-ai/tap/${name}"
+            brew audit --strict "yundu-ai/tap/${name}"
           done
